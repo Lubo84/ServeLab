@@ -1,0 +1,14 @@
+{
+  "name": "ServeLab – Tennis Serve Speed",
+  "short_name": "ServeLab",
+  "description": "Measure average tennis serve speed and track your practice.",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#090c10",
+  "theme_color": "#090c10",
+  "icons": [
+    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

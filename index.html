@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ServeLab">
+  <meta name="description" content="Track a tennis ball from racquet contact to first bounce. Estimate average serve speed with a live camera or a recorded clip.">
+  <meta property="og:title" content="ServeLab • Tennis serve speed">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Track the ball from contact to bounce and see how many serves you can land at your target speed. Try the demo or start a 10-serve challenge.">
+  <meta property="og:image" content="https://lubo84.github.io/ServeLab/assets/serve.webp">
+  <meta property="og:image:alt" content="A green tennis ball in flight over a blue court">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>ServeLab • Tennis serve speed</title>
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="camera.js">
+  <link rel="modulepreload" href="trace.js">
+  <link rel="modulepreload" href="vision.js">
+  <link rel="modulepreload" href="scale.js">
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="physics.js">
+  <link rel="modulepreload" href="timing.js">
+  <link rel="modulepreload" href="video.js">
+  <link rel="modulepreload" href="map.js">
+  <link rel="modulepreload" href="live.js">
+  <link rel="modulepreload" href="history.js">
+  <link rel="preload" href="assets/BarlowCondensed_700Bold_Italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/serve.webp" as="image">
+</head>
+<body>
+  <header class="topbar" inert>
+    <div class="wrap bar">
+      <button class="brand" data-action="home" aria-label="ServeLab home"><img src="assets/mark.svg" width="52" height="36" alt=""><span>Serve<b>Lab</b></span></button>
+      <nav id="nav" aria-label="Main">
+        <button data-action="home" id="nHome" aria-current="page"><i data-icon="gauge"></i>Measure</button>
+        <button data-action="live" id="nLive"><i data-icon="wave"></i>Live mic</button>
+        <button data-action="history" id="nHistory"><i data-icon="history"></i>History</button>
+      </nav>
+      <div class="tools">
+        <div class="seg units" role="group" aria-label="Speed units">
+          <button data-action="unit" data-arg="km/h" aria-pressed="true">km/h</button>
+          <button data-action="unit" data-arg="mph" aria-pressed="false">mph</button>
+        </div>
+        <button data-action="guide" class="icon-btn help" aria-label="Help and installation"><i data-icon="help"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main" tabindex="-1"><div class="opening" role="status">Opening ServeLab…</div></main>
+  <input hidden id="record" type="file" accept="video/*" capture="environment">
+  <input hidden id="import" type="file" accept="video/*,.mov,.mp4,.m4v,.webm">
+  <dialog id="dialog" aria-labelledby="dialogtitle"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Enable JavaScript to time a serve in ServeLab.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
