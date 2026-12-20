@@ -34,7 +34,7 @@ export function liveView(ctx,{state}={}){
   const targetAction=mountTarget(ctx,s.p,()=>{},true)
   function readings(){
     const r=s.readings[0]
-    $('latest').innerHTML=`<div class="speed"><strong>${r?speed(r.kmh):'– –'}</strong><b>${ctx.unit}</b></div><span class="small">${r?'Latest estimated average':'Waiting for your first serve'}</span>`
+    $('latest').innerHTML=`<div class="speed"><strong>${r?speed(r.kmh):'– –'}</strong><b>${ctx.unit}</b></div><span class="small">${r?'Practice estimate · average':'Waiting for your first serve'}</span>`
     $('readings').innerHTML=!r?'':`<section class="panel serves"><h3>${active?'Stop to review readings':'Review readings'} · ${s.readings.length}</h3>${s.readings.map((o,i)=>`<div class="mic-reading"><div><b>${speed(o.kmh)} ${ctx.unit}</b><small>${Math.round(o.time*1000)} ms · ${o.p.side>0?'Deuce':'Ad'}</small></div>
         ${o.key?'<span class="ok">Saved</span>':`<button data-action="review" data-arg="${i}" class="btn secondary sm" ${active||requesting?'disabled':''}>Review</button>`}
         <button class="icon-btn" aria-label="Dismiss reading" data-action="dismiss" data-arg="${i}" ${active||requesting?'disabled':''}>${icon('x',19)}</button></div>`).join('')}</section>`

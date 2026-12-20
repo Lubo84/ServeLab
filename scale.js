@@ -40,10 +40,11 @@ export function calibrate(marks){
     return {bx:dir*(H[3]*u+H[4]*v+H[5])/z,by:dir*(H[0]*u+H[1]*v+H[2])/z}
   }
 }
-export function projectBounce(track,marks,side){
+export function projectBounce(track,marks,side,origin){
   const pos=initialPosition()
   if(side===-1){pos.side=-1;pos.bx*=-1}
   if(!marks)return {p:pos,mode:'assumed'}
+  if(origin){pos.lateral=origin.lateral;pos.forward=origin.forward}
   const convert=calibrate(marks)
   const {x,y}=track.bounce
   const foot=y+track.radius,dir=track.direction
@@ -52,7 +53,13 @@ export function projectBounce(track,marks,side){
     return {mode:'outside',p:pos}
   const check=convert(x,foot+.0025,dir)
   const sensitive=!check||Math.hypot(check.by-p.by,check.bx-p.bx)>.55
-  return {p:{...pos,bx:Math.round(p.bx*20)/20,by:Math.round(p.by*20)/20},mode:'mapped',sensitive}
+  // Withhold disputed calls when a small image shift crosses a line.
+  const margin=pt=>Math.min(Math.abs(pt.bx),Math.abs(Math.abs(pt.bx)-court.width/2),Math.abs(pt.by-court.box),Math.abs(pt.by))
+  const nearLine=margin(p)<.12||[[.0015,0],[-.0015,0],[0,.0015],[0,-.0015]].some(([dx,dy])=>{
+    const q=convert(x+dx,foot+dy,dir)
+    return !q||margin(p)<=Math.hypot(q.bx-p.bx,q.by-p.by)
+  })
+  return {p:{...pos,...p},mode:'mapped',sensitive,nearLine}
 }
 // The synthetic clip has a known court, as if the four corners were tapped.
 // Its contact, path, bounce and times must all be obtained from the pixels.

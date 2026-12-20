@@ -101,9 +101,9 @@ export function mapView(ctx,args) {
   if(frame){frame.setAttribute('aria-label','Selected bounce frame');$('still').appendChild(frame)}
   function draw(){
     const r=measure(p,t);last=r
-    const title=show?(r.error?'Check timing':'Average serve speed'):'Waiting for a bounce'
+    const title=show?(r.error?'Check timing':'Practice estimate'):'Waiting for a bounce'
     $('mapTitle').classList.toggle('with-result',!!show&&!r.error)
-    $('quickResult').innerHTML=show&&!r.error?`<div><span class="eyebrow">${demo?'Demo · ':isLive?'Mic · ':''}Average speed</span><div class="quick-value"><strong>${speed(r.kmh)}</strong> ${ctx.unit} <span class="${r.inBox?'lime':'warn'}">${r.inBox?'In':'Fault'}</span></div></div>${btn('viewResult','Details','','secondary sm')}`:''
+    $('quickResult').innerHTML=show&&!r.error?`<div><span class="eyebrow">${demo?'Demo · ':isLive?'Mic · ':''}Practice estimate</span><div class="quick-value"><strong>${speed(r.kmh)}</strong> ${ctx.unit} <span class="${r.inBox?'lime':'warn'}">${r.inBox?'In':'Fault'}</span></div></div>${btn('viewResult','Details','','secondary sm')}`:''
     const speedHTML=show&&!r.error?`<div class="speed"><strong>${speed(r.kmh)}</strong><b>${ctx.unit}</b></div>
        <div class="result-grid"><span><b>${r.distance.toFixed(2)} m</b>Distance</span><span><b>${Math.round(r.time*1000)} ms</b>Flight time</span><span><b class="${r.inBox?'lime':'warn'}">${r.inBox?'In':'Fault'}</b>Placement</span></div>
        <details class="sensitivity"><summary>${speed(r.slow)}–${speed(r.fast)} ${ctx.unit} · What could change it?</summary>
@@ -141,7 +141,7 @@ export function mapView(ctx,args) {
     return !demo&&(dirty||(!clean&&!past&&!isLive))?'This unsaved measurement will be discarded.':''
   }
   async function share(){
-    const text='ServeLab · '+speed(last.kmh)+' '+ctx.unit+' average serve speed · '+last.distance.toFixed(2)+' m in '+Math.round(last.time*1000)+' ms · '+(last.inBox?'In':'Fault')+' · '+(isLive?'Microphone estimate':'Video estimate')
+    const text='ServeLab · '+speed(last.kmh)+' '+ctx.unit+' average · Practice estimate · '+last.distance.toFixed(2)+' m in '+Math.round(last.time*1000)+' ms · '+(last.inBox?'In':'Fault')+' · '+(isLive?'Microphone estimate':'Video estimate')
     try {
       if(navigator.share)await navigator.share({title:'ServeLab',text})
       else if(navigator.clipboard){await navigator.clipboard.writeText(text);toast('Result copied')}

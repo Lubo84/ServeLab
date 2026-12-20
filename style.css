@@ -73,7 +73,7 @@ nav button[aria-current]::after{content:"";position:absolute;bottom:-1px;left:0;
 .units button[aria-pressed=true]{background:#333b45}
 .hero{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(389px,35vw,450px);border-radius:25px;display:flex;flex-flow:column;justify-content:center;align-items:start;padding:clamp(2rem,4vw,3.9rem);background:#030916;box-shadow:0 12px 36px #0002}
 .hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
-.hero::before{background:url("assets/serve.webp") 64% center/cover no-repeat}
+.hero::before{background:url("assets/serve-contact.webp") 64% center/cover no-repeat}
 .hero::after{background:linear-gradient(90deg,#03060f99,transparent 68%);border:1px solid #ffffff20;border-radius:inherit}
 .hero h1,.speed strong,.summary strong{font-family:Barlow,Impact,"Arial Narrow",sans-serif;font-weight:700;font-style:italic;letter-spacing:-.018em;text-transform:uppercase}
 .hero h1{line-height:.91;font-size:clamp(4.4rem,6.65vw,5.9rem);margin-left:-.025em}

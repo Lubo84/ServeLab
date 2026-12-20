@@ -35,6 +35,8 @@ export function historyView(ctx,{filter='all',date='all',side='both'}={}){
   const {main,$,go,speed}=ctx
   let list=[]
   function draw(){
+    const showFilters=$('filters-panel')?.open
+    const selection=[filter!=='all'?(filter==='live'?'Live mic':'Video'):'',side!=='both'?(side==='1'?'Deuce':'Ad'):'',date!=='all'?date:''].filter(Boolean)
     const rows=ctx.saved
     const days=[...new Set(rows.map(r=>fmt(r.at,'date')))]
     if(!days.includes(date))date='all'
@@ -54,10 +56,11 @@ export function historyView(ctx,{filter='all',date='all',side='both'}={}){
       ['Serves in',list.length?Math.round(inside.length/list.length*100):'–','%'],['Total serves',list.length,'']
     ]
     main.innerHTML=`<div class="page-head"><h1>History</h1>${btn('csv','Export CSV','download','secondary sm').replace('<button',!list.length?'<button disabled':'<button')}</div>
-    <div class="filters">${seg('filter',[['all','All'],['video','Video'],['live','Live mic']],filter,'History source')}
+    <details id="filters-panel" ${showFilters?'open':''}><summary>${icon('sliders',18)}${selection.join(' · ')||'All serves'}<b>Filter</b></summary><div class="filters">${seg('filter',[['all','All'],['video','Video'],['live','Live mic']],filter,'History source')}
       ${seg('filterSide',[['both','Both sides'],['1','Deuce'],['-1','Ad']],side,'Server side')}
       <select id="day" aria-label="Date">${options([['all','All dates'],...days.map(d=>[d,d])],date)}</select>
-    </div>
+    </div></details>
+    <p class="small">Practice estimates · Average speed from contact to bounce</p>
     <section class="panel summary">${stats.map(([label,n,unit])=>`<div><span>${label}</span><strong>${n}<small> ${unit}</small></strong></div>`).join('')}</section>
     ${list.length&&filter==='all'&&list.some(isMic)?'<p class="note">Includes experimental mic readings. Select Video for a more consistent comparison.</p>':''}
     ${placement(ctx,list)}

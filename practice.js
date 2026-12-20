@@ -1,23 +1,6 @@
 import {btn,icon,seg} from './ui.js'
 import {clamp} from './physics.js'
 
-export const courtBadge=`<svg viewBox="0 0 82 68" class="court-badge" aria-hidden="true">
-  <g transform="rotate(-13 41 34)">
-  <rect x="9" y="10" width="64" height="48" rx="5" fill="#204f81" stroke="#78a5d0" stroke-width="1.5"/>
-  <path d="M10 16H72M10 52H72M20 16V52M62 16V52M20 34H62M41 8V60" stroke="#e3f0fd" stroke-width="1.4" fill="none"/>
-  <path d="M11 45Q35 5 57 24" fill="none" stroke="#c2fc46" stroke-width="2.6" stroke-dasharray="5 4"/>
-  <circle cx="57" cy="24" r="9" fill="#c2fc4633" stroke="#c2fc46"/><circle cx="57" cy="24" r="4.5" fill="#c2fc46"/>
-  </g></svg>`
-
-export function homeDrill(ctx){
-  const saved=ctx.saved,inside=saved.filter(v=>v.inBox)
-  const fastest=inside.reduce((p,r)=>Math.max(p,r.kmh),0)
-  return `<div class="drill-row">
-    <button class="drill-banner" data-action="challenge">${courtBadge}
-    <span><b>10-serve challenge</b><small>How many can you land at pace?</small></span><i aria-hidden="true">→</i></button>
-    ${saved.length?`<button class="best-banner" data-action="history">${icon('spark',28)}<span><b>${fastest?'Best in · '+ctx.speed(fastest)+' '+ctx.unit:'Your practice'}</b><small>${saved.length} saved · View placement</small></span><i aria-hidden="true">→</i></button>`:''}
-    </div>`
-}
 export function challenge(ctx){
   const {$,speed,unit}=ctx
   let goal=speed(120),side=1,voice=true
@@ -28,15 +11,15 @@ export function challenge(ctx){
     $('pace').textContent=goal
     $('less').disabled=goal===speed(30);$('more').disabled=goal===speed(260)
   }
-  ctx.modal('10-serve challenge',`<p>Score a point for every tracked serve that lands in the correct box at or above your target.</p>
+  ctx.modal('10-serve challenge',`<p>Score one point for each serve that lands in at your target speed or faster.</p>
   <div class="goal-setting">
     <div class="eyebrow">Target speed</div>
     <div class="goal-dial"><button id="less" aria-label="Reduce target by 5">−</button><div><strong id="pace"></strong> ${unit}</div><button id="more" aria-label="Raise target by 5">+</button></div>
-    ${best?`<div class="small">Best in so far · ${speed(best)} ${unit}</div>`:''}
+    ${best?`<div class="small">Fastest in · ${speed(best)} ${unit}</div>`:''}
   </div>
   <div class="row spread"><b>Serve from</b>${seg('targetSide',[[1,'Deuce'],[-1,'Ad']],side,'Challenge side')}</div>
   <label class="switch">${icon('sound',19)} Read results aloud<input id="voiceGoal" type="checkbox" checked></label>
-  <p class="small">Calibrate the court first. Serve from one side. Only mapped readings count, so a missed track earns a repeat. Check close calls after the set.</p>
+  <p class="small">Set the court once and serve from the same side. Repeat any serve the camera misses.</p>
   <div class="actions">${btn('openSet','Start with camera','video','primary wide')}${btn('setClip','Use a recorded set','upload','secondary wide')}</div>`,(a,v)=>{
     if(a==='targetSide'){
       side=+v
@@ -53,10 +36,13 @@ export function challenge(ctx){
   $('voiceGoal').onchange=e=>voice=e.target.checked
   update()
 }
-export const eligible=item=>!item.r.error&&['mapped','checked'].includes(item.mode)
+export const clearTrack=item=>item?.mode==='mapped'&&!!item.t.precise&&!item.sensitive&&!item.nearLine&&!item.r.error
+export const eligible=item=>clearTrack(item)||item.mode==='checked'&&!item.r.error
+export const canAutoSave=(item,session)=>!!session.autoSave&&!session.demo&&!session.file&&!item.t.demo&&!item.key&&clearTrack(item)
 export function readingLabel(item,drill){
   if(item.r.error)return 'Check timing'
   if(item.mode==='assumed')return 'Assumed distance'
+  if(item.nearLine&&item.mode!=='checked')return 'Check line'
   if(!eligible(item))return 'Check bounce'
   if(!item.r.inBox)return 'Fault'
   if(!drill)return 'In'
@@ -98,10 +84,10 @@ export function batchDialog(ctx,s,refresh){
   const list=s.items.filter(item=>eligible(item)&&!item.key)
   if(!list.length)return
   const caution=list.filter(i=>!i.t.precise||i.sensitive).length
-  ctx.modal('Save mapped serves?',`<p>Check these ${list.length} readings before adding them to History. Untick any you want to review separately.</p>
-  ${caution?`<p class="warn">${caution} with limited tracking or a sensitive court angle start unticked.</p>`:''}
+  ctx.modal('Save to History?',`<div class="batch-copy"><p>Choose which serves to keep.</p>
+  ${caution?`<p class="warn">${caution===1?'One uncertain reading is':caution+' uncertain readings are'} unticked for review.</p>`:''}</div>
   <div class="batch-list">${list.map((i,j)=>`<label><input type="checkbox" data-index="${j}" ${i.t.precise&&!i.sensitive?'checked':''}><span>#${s.items.length-s.items.indexOf(i)} · ${ctx.speed(i.r.kmh)} ${ctx.unit} · ${i.p.side>0?'Deuce':'Ad'}<small>${i.t.precise&&!i.sensitive?(s.drill?readingLabel(i,s.drill):'Mapped bounce'):'Check this reading'}</small></span><b class="${i.r.inBox?'lime':'warn'}">${i.r.inBox?'In':'Fault'}</b></label>`).join('')}</div>
-  <p class="small">Only results are saved. Replays stay in this session.</p><div class="actions">${btn('confirmSet','Save selected','check','primary wide')}</div>`,a=>{
+  <p class="small">Replays stay in this session.</p><div class="actions">${btn('confirmSet','Save selected','check','primary wide')}</div>`,a=>{
     if(a!=='confirmSet')return
     const rows=Array.from(document.querySelectorAll('.batch-list input:checked'),el=>list[+el.dataset.index])
     if(!rows.length)return

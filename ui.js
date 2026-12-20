@@ -1,4 +1,12 @@
 const icons={
+  sliders:'<path d="M4 6h4m5 0h7M4 12h11m5 0h0M4 18h2m6 0h8"/><circle cx="10.5" cy="6" r="2.3"/><circle cx="17.5" cy="12" r="2.3"/><circle cx="9" cy="18" r="2.3"/>',
+  film:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M7 4l3 5m4-5 3 5M10 12v5l4-2.5Z"/>',
+  chart:'<path d="M4 20V12m8 8V4m8 16V8" stroke-width="3"/>',
+  camera:'<path d="M3 7V4a1 1 0 0 1 1-1h3m10 0h3a1 1 0 0 1 1 1v3M3 17v3a1 1 0 0 0 1 1h3m10 0h3a1 1 0 0 0 1-1v-3"/><circle cx="12" cy="12" r="5.1" fill="currentColor" stroke="none"/>',
+  muted:'<path d="M4 9h3l5-5v16l-5-5H4zM16 10l5 5m-5 0 5-5"/>',
+  more:'<circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/>',
+  racquet:'<path d="M3 21l5-5 1-7m-1 7 7-1"/><ellipse cx="15" cy="9" rx="7.8" ry="5.65" transform="rotate(-45 15 9)"/><path d="m3 21 3-3" stroke-width="3.4"/>',
+  
   zoom:'<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6M10 7v6M7 10h6"/>',
   shrink:'<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6M7 10h6"/>',
   gauge:'<path d="M3.8 18.7a10 10 0 1 1 16.4 0z"/><path d="m12 14 4.8-5.5M5.3 12l1.8.4m.7-5 1.1 1.3m3.1-3v1.8"/><circle cx="12" cy="14" r="1" fill="currentColor"/>',

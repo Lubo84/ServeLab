@@ -2,7 +2,7 @@ import {icon,btn} from './ui.js'
 import {trace} from './trace.js'
 
 // Scrub actual sampled video frames. Do not interpolate missed ball positions.
-export function replay(ctx,item){
+export function replay(ctx,item,moment){
   const {found,shots:{frames},hitTime,endTime}=item
   if(!frames?.length)return
   const {$}=ctx
@@ -13,7 +13,7 @@ export function replay(ctx,item){
   const text=item.r.error||item.mode==='outside'?'Check track':ctx.speed(item.r.kmh)+' '+ctx.unit
   ctx.modal('Slow replay',`<div class="replay-view">
     <div class="replay-media"><canvas id="replayFrame" width="960" height="${Math.round(960/item.aspect)}" aria-label="Captured flight frames"></canvas>
-      <span id="replayClock"></span><b>${text}</b></div>
+      <img id="detailZoom" alt="Ball close-up" hidden><span id="replayClock"></span><b>${text}</b></div>
     <div class="replay-play">
       <button id="prevSample" aria-label="Previous sample">${icon('back',19)}</button>
       <button id="togglePlay" class="round" aria-label="Play replay">${icon('play')}</button>
@@ -25,7 +25,7 @@ export function replay(ctx,item){
       ${btn('hit','Contact','pin','secondary sm')}${btn('bounce','Bounce','pin','secondary sm')}
       <label><input type="checkbox" checked id="drawFlight"> Trail</label>
     </div>
-    <p class="small">Times are relative to estimated contact. The nearest captured frame is shown.</p>
+    <p class="small">Tap Contact or Bounce for a close-up of the nearest frame.</p>
   </div>`,a=>{if(a==='hit'||a==='bounce')jump(a==='hit'?hit:bounce)})
   const canvas=$('replayFrame'),slider=$('frameSeek'),play=$('togglePlay'),dialog=$('dialog')
   const g=canvas.getContext('2d')
@@ -34,6 +34,12 @@ export function replay(ctx,item){
     g.drawImage(c,0,0,canvas.width,canvas.height)
     const pts=found.path.filter(p=>p.t<=t+.0001)
     if(showPath&&current>=hit)trace(canvas,[found.hit,...pts],current>=bounce?found:null,false)
+    const zoom=$('detailZoom')
+    zoom.hidden=playing||current!==hit&&current!==bounce
+    if(!zoom.hidden){
+      zoom.src=current===hit?item.shots.contact:item.shots.bounce
+      zoom.classList.toggle('on-left',(current===hit?found.hit:found.bounce).x>.5)
+    }
     slider.value=current
     const ms=Math.round((t-hitTime)*1000)
     $('replayClock').textContent=current===hit?'Contact':current===bounce?'Bounce':(ms>0?'+':'')+ms+' ms'
@@ -43,6 +49,7 @@ export function replay(ctx,item){
     playing=on;clearTimeout(timer)
     play.setAttribute('aria-label',on?'Pause replay':'Play replay')
     play.innerHTML=icon(on?'pause':'play',19)
+    if(!on)render()
     if(on){
       if(current>=last)current=0
       tick()
@@ -61,6 +68,7 @@ export function replay(ctx,item){
   $('nextSample').onclick=()=>jump(current+1)
   $('drawFlight').onchange=e=>{showPath=e.target.checked;render()}
   dialog.addEventListener('close',()=>clearTimeout(timer),{once:true})
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)jump(hit)
+  if(moment==='hit'||moment==='bounce')jump(moment==='hit'?hit:bounce)
+  else if(matchMedia('(prefers-reduced-motion: reduce)').matches)jump(hit)
   else toggle(true)
 }

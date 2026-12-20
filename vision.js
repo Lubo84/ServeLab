@@ -118,8 +118,8 @@ function tossFor(frames,a,b){
   for(let i=frames.length-1;i>=0;i--){
     const f=frames[i],dt=a.t-f.t
     if(dt<=0)continue
-    if(dt>.168)break
-    if((!last&&dt>.083)||(last&&last.t-f.t>.077))break
+    if(dt>.205)break
+    if((!last&&dt>.087)||(last&&last.t-f.t>.088))break
     let best,cost=Infinity
     for(const p of f.c){
       const dt0=last?last.t-f.t:dt
@@ -133,7 +133,10 @@ function tossFor(frames,a,b){
   }
   if(found.length<3)return null
   const gap=found.at(-1).t-found[0].t
-  if(gap<.012||abs(found.at(-1).x-found[0].x)>.006+gap*Math.min(.18,abs(vx)*.28))return null
+  if(found.length<5&&Math.max(...steps(found))>2.6*(b.t-a.t))return null
+  if(gap<.04||abs(found.at(-1).x-found[0].x)>.006+gap*Math.min(.18,abs(vx)*.28))return null
+  // A single stray point preceding a fast pass is not a toss.
+  if(abs(line(found.slice(0,-1),'x').slope)>Math.min(.30,.52*abs(vx)))return null
   if(found.every(p=>p.m<.035)&&delta(found[0],found.at(-1))<.001)return null
   return found
 }
@@ -145,7 +148,7 @@ function launch(track){
   const time=crossing(x,before,a.t)
   if(!Number.isFinite(time)||time<last.t-.024||time>a.t+.023||abs(x.slope)<.30)return null
   const t=clamp(time,last.t,a.t)
-  if(abs(y.at(t)-last.y)>.018+.27*(t-last.t))return null
+  if(abs(y.at(t)-last.y)>.024+.32*(t-last.t))return null
   return {x:x.at(t),y:y.at(t),t}
 }
 
@@ -153,7 +156,7 @@ function launch(track){
 // A disappearing ball or a straight pass through the frame is not a bounce.
 function rebound(pts){
   const n=pts.length
-  if(n<8)return null
+  if(n<7)return null
   let k=n-1
   for(let i=n-2;i>=Math.max(3,n-7);i--)if(pts[i].y>pts[k].y)k=i
   if(k>n-3||k<n-6||pts[k].y-pts[n-1].y<.0028)return null
@@ -175,13 +178,67 @@ function rebound(pts){
   }
   return best
 }
+// Refine the two events only after confirming the full flight. Short straight
+// segments can bias the extrapolated time on a curved or decelerating path.
+// Regress curvature orthogonally to the linear term to keep timestamps stable.
+function curve(points,k){
+  const ref=points[0].t
+  const base=line(points,k)
+  const square=points.map(p=>({t:p.t,u:(p.t-ref)**2})),trend=line(square,'u')
+  const basis=t=>(t-ref)**2-trend.at(t)
+  let numerator=0,denominator=0
+  for(const p of points){
+    const v=basis(p.t)
+    numerator+=v*(p[k]-base.at(p.t))
+    denominator+=v*v
+  }
+  const a=numerator/(denominator+1e-7)
+  return {at:t=>base.at(t)+a*basis(t)}
+}
+function join(a,b,lo,hi){
+  let diff=t=>a.at(t)-b.at(t)
+  if(diff(lo)*diff(hi)>0)return abs(diff(lo))<abs(diff(hi))?lo:hi
+  for(let i=0;i<12;i++){
+    const mid=(lo+hi)/2
+    if(diff(lo)*diff(mid)>0)lo=mid
+    else hi=mid
+  }
+  return (lo+hi)/2
+}
+function refine(track,hit,bounce,step){
+  const {pts,toss}=track,air=pts.slice(0,bounce.cut+1),out=pts.slice(bounce.cut+1)
+  if(air.length<6)return
+  // A frame just after contact can still be very close to the toss.
+  // Test both assignments using the position residuals across the join.
+  const before=toss.slice(-9),first=air.slice(0,Math.max(7,Math.ceil(.155/step)))
+  let best=Infinity,chosen
+  for(const cut of [-1,0,1]){
+    const all=before.concat(first),i=before.length+cut
+    const pre=all.slice(0,i),post=all.slice(i)
+    if(pre.length<3||post.length<5)continue
+    const a=line(pre,'x'),b=curve(post,'x')
+    if(abs(a.slope)>.27)continue
+    const t=join(a,b,pre.at(-1).t,post[0].t)
+    const score=(a.at(t)-b.at(t))**2*2+all.reduce((s,p,j)=>s+(p.x-(j<i?a:b).at(p.t))**2,0)
+    if(score<best&&abs(t-hit.t)<step*.72){
+      chosen={t,x:b.at(t),y:curve(post,'y').at(t)};best=score
+    }
+  }
+  if(chosen)Object.assign(hit,chosen)
+  const tail=air.slice(-Math.max(7,Math.ceil(.16/step)))
+  const x=curve(tail,'x'),y=curve(tail,'y'),up=line(out,'y')
+  const t=join(y,up,tail.at(-1).t,out[0].t)
+  if(abs(t-bounce.t)<step*.56&&abs(x.at(t)-line(out,'x').at(t))<.009){
+    Object.assign(bounce,{t,x:x.at(t),y:y.at(t)})
+  }
+}
 function assess(track){
   const {pts,toss}=track,hit=launch(track),bounce=rebound(pts)
   if(!hit||!bounce)return null
   const dt=bounce.t-hit.t, length=abs(bounce.x-hit.x)
   if(dt<.175||dt>1.42||length<.205||bounce.y-hit.y<.035||bounce.y-hit.y>length*1.15)return null
   const run=pts.slice(0,bounce.k+1)
-  if(run.length<6||run.filter(p=>p.m>.06).length<run.length*.65)return null
+  if(run.length<5||run.filter(p=>p.m>.06).length<run.length*.65)return null
   const gaps=steps(run),step=median(gaps),largest=Math.max(...gaps,run[0].t-toss.at(-1).t)
   if(largest>Math.min(.125,dt*.275)||step>.079)return null
   // The projected path must be smooth, but its apparent horizontal
@@ -195,6 +252,7 @@ function assess(track){
   residual/=run.length-2
   if(residual>.009||residual>length*.025)return null
   const precise=run.length>=11&&largest<.06&&residual<.004&&bounce.err<.012&&toss.length>=3
+  refine(track,hit,bounce,step)
   const path=pts.filter(p=>p.t>=hit.t-1e-6)
   return {hit,bounce,path,count:run.length,step,largest,residual,precise,
     radius:median(run.slice(-4).map(p=>p.r)),direction:Math.sign(bounce.x-hit.x)}
@@ -214,7 +272,7 @@ function extend(track,c,t){
     if(progress<.14||progress>1.85||Math.sign(dx)!==track.dir)continue
     const ex=abs(p.x-x.at(t)),ey=abs(p.y-y.at(t))
     const reboundPossible=n>=5&&vy>.022&&dy<.003
-    if(ex>.007+abs(vx)*dt*(reboundPossible?.88:.46))continue
+    if(ex>.008+abs(vx)*dt*(reboundPossible?.90:.55))continue
     if(ey>.005+dt*(reboundPossible?Math.min(1.1,.42+vy*2):.12+.45*abs(vy)))continue
     const score=ex+1.45*ey+.002*(1-p.q)
     if(score<cost){match=p;cost=score}
@@ -263,7 +321,7 @@ export class ServeTracker {
         }
         continue
       }
-      if(extend(tr,c,t)&&ps.length>=8){
+      if(extend(tr,c,t)&&ps.length>=7){
         const result=assess(tr)
         if(result){
           this.frames=[];this.tracks=[];this.block=t+.85;this.reasonUntil=-1
@@ -277,7 +335,7 @@ export class ServeTracker {
     // launch against the slower toss before showing any trajectory.
     for(let j=this.frames.length-1;j>=Math.max(0,this.frames.length-3)&&this.tracks.length<14;j--){
       const prev=this.frames[j],dt=t-prev.t
-      if(dt>.083)break
+      if(dt>.087)break
       for(const b of c){
         if(b.m<.05||b.q<.21||this.tracks.some(r=>r.pts.at(-1)===b))continue
         for(const a of prev.c){
